@@ -4,11 +4,12 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Settings, TestTube, Rocket, Bot } from 'lucide-react';
+import { ArrowLeft, Settings, TestTube, Rocket, Bot, Database, Upload } from 'lucide-react';
 import { useAgent } from '@/hooks/useAgents';
 import { useAgentTemplate } from '@/hooks/useAgentTemplates';
 import PersonaConfig from './builder/PersonaConfig';
 import KnowledgeBase from './builder/KnowledgeBase';
+import FileStorage from './builder/FileStorage';
 import AgentTester from './AgentTester';
 
 const AgentBuilder = () => {
@@ -61,14 +62,18 @@ const AgentBuilder = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="persona" className="flex items-center gap-2">
               <Settings className="w-4 h-4" />
               Persona
             </TabsTrigger>
             <TabsTrigger value="knowledge" className="flex items-center gap-2">
-              <Settings className="w-4 h-4" />
+              <Database className="w-4 h-4" />
               Knowledge
+            </TabsTrigger>
+            <TabsTrigger value="files" className="flex items-center gap-2">
+              <Upload className="w-4 h-4" />
+              Files
             </TabsTrigger>
             <TabsTrigger value="testing" className="flex items-center gap-2">
               <TestTube className="w-4 h-4" />
@@ -86,6 +91,10 @@ const AgentBuilder = () => {
 
           <TabsContent value="knowledge">
             <KnowledgeBase agentId={agentId} />
+          </TabsContent>
+
+          <TabsContent value="files">
+            <FileStorage agentId={agentId} />
           </TabsContent>
 
           <TabsContent value="testing">
