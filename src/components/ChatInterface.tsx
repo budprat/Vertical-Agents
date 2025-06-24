@@ -16,7 +16,7 @@ interface ChatInterfaceProps {
 
 const ChatInterface = ({ conversationId, defaultAgentId }: ChatInterfaceProps) => {
   const [message, setMessage] = useState('');
-  const [selectedAgentId, setSelectedAgentId] = useState<string>(defaultAgentId || '');
+  const [selectedAgentId, setSelectedAgentId] = useState<string>(defaultAgentId || 'default');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const { messages, sendMessage, isSending, isLoadingHistory } = useAIChat(conversationId);
@@ -37,9 +37,12 @@ const ChatInterface = ({ conversationId, defaultAgentId }: ChatInterfaceProps) =
     const messageToSend = message;
     setMessage('');
     
+    // Only pass agentId if it's not the default value
+    const agentIdToSend = selectedAgentId === 'default' ? undefined : selectedAgentId;
+    
     sendMessage({ 
       message: messageToSend, 
-      agentId: selectedAgentId || undefined 
+      agentId: agentIdToSend 
     });
   };
 
@@ -66,7 +69,7 @@ const ChatInterface = ({ conversationId, defaultAgentId }: ChatInterfaceProps) =
                 <SelectValue placeholder="Select an agent" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Default Assistant</SelectItem>
+                <SelectItem value="default">Default Assistant</SelectItem>
                 {agents.map((agent) => (
                   <SelectItem key={agent.id} value={agent.id}>
                     {agent.name}
