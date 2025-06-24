@@ -1,0 +1,92 @@
+
+import { useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { aiService, ChatMessage, ChatRequest } from '@/services/aiService';
+import { toast } from 'sonner';
+
+export const useAIChat = (conversationId?: string) => {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  // Load conversation history
+  const { data: conversationHistory, isLoading: isLoadingHistory } = useQuery({
+    queryKey: ['conversation', conversationId],
+    queryFn: () => conversationId ? aiService.getConversationHistory(conversationId) : Promise.resolve([]),
+    enabled: !!conversationId,
+    onSuccess: (data) => {
+      setMessages(data);
+    }
+  });
+
+  // Send message mutation
+  const sendMessageMutation = useMutation({
+    mutationFn: async ({ message, agentId }: { message: string; agentId?: string }) => {
+      // Add user message to local state immediately
+      const userMessage: ChatMessage = {
+        id: Date.now().toString(),
+        content: message,
+        is_user: true,
+        created_at: new Date().toISOString()
+      };
+      
+      setMessages(prev => [...prev, userMessage]);
+
+      // Save user message if we have a conversation
+      if (conversationId) {
+        await aiService.saveMessage(conversationId, message, true);
+      }
+
+      // Send to AI
+      const response = await aiService.sendMessage({
+        message,
+        agentId,
+        conversationHistory: messages
+      });
+
+      return response;
+    },
+    onSuccess: async (response) => {
+      // Add AI response to local state
+      const aiMessage: ChatMessage = {
+        id: Date.now().toString() + '_ai',
+        content: response.response,
+        is_user: false,
+        created_at: new Date().toISOString()
+      };
+      
+      setMessages(prev => [...prev, aiMessage]);
+
+      // Save AI message if we have a conversation
+      if (conversationId) {
+        await aiService.saveMessage(conversationId, response.response, false);
+      }
+
+      toast.success(`Response from ${response.agentUsed}`);
+    },
+    onError: (error: any) => {
+      console.error('Error sending message:', error);
+      toast.error(error.message || 'Failed to send message');
+      
+      // Remove the last user message on error
+      setMessages(prev => prev.slice(0, -1));
+    }
+  });
+
+  // Create conversation mutation
+  const createConversationMutation = useMutation({
+    mutationFn: (title?: string) => aiService.createConversation(title),
+    onError: (error: any) => {
+      console.error('Error creating conversation:', error);
+      toast.error(error.message || 'Failed to create conversation');
+    }
+  });
+
+  return {
+    messages,
+    setMessages,
+    sendMessage: sendMessageMutation.mutate,
+    isSending: sendMessageMutation.isPending,
+    createConversation: createConversationMutation.mutate,
+    isCreatingConversation: createConversationMutation.isPending,
+    isLoadingHistory
+  };
+};
