@@ -9,6 +9,90 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agent_templates: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          default_config: Json | null
+          description: string | null
+          icon_url: string | null
+          id: string
+          is_public: boolean | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          default_config?: Json | null
+          description?: string | null
+          icon_url?: string | null
+          id?: string
+          is_public?: boolean | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          default_config?: Json | null
+          description?: string | null
+          icon_url?: string | null
+          id?: string
+          is_public?: boolean | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      agents: {
+        Row: {
+          branding_config: Json | null
+          created_at: string | null
+          deployment_config: Json | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          knowledge_base: Json | null
+          name: string
+          persona_config: Json | null
+          template_id: string | null
+          updated_at: string | null
+          user_id: string
+          workflow_config: Json | null
+        }
+        Insert: {
+          branding_config?: Json | null
+          created_at?: string | null
+          deployment_config?: Json | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          knowledge_base?: Json | null
+          name: string
+          persona_config?: Json | null
+          template_id?: string | null
+          updated_at?: string | null
+          user_id: string
+          workflow_config?: Json | null
+        }
+        Update: {
+          branding_config?: Json | null
+          created_at?: string | null
+          deployment_config?: Json | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          knowledge_base?: Json | null
+          name?: string
+          persona_config?: Json | null
+          template_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+          workflow_config?: Json | null
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string

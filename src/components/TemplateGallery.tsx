@@ -5,33 +5,34 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Sparkles } from 'lucide-react';
+import { useAgentTemplates } from '@/hooks/useAgentTemplates';
 
 const TemplateGallery = () => {
   const navigate = useNavigate();
+  const { data: templates, isLoading, error } = useAgentTemplates();
 
-  const templates = [
-    {
-      id: 1,
-      title: "Customer Support Agent",
-      description: "AI agent that handles customer inquiries and support tickets",
-      category: "Business",
-      features: ["24/7 availability", "Multi-language support", "Ticket routing"]
-    },
-    {
-      id: 2,
-      title: "Sales Assistant",
-      description: "Lead qualification and initial sales conversations",
-      category: "Sales",
-      features: ["Lead scoring", "Product recommendations", "Follow-up scheduling"]
-    },
-    {
-      id: 3,
-      title: "HR Onboarding Bot",
-      description: "Automate employee onboarding process",
-      category: "HR",
-      features: ["Document collection", "Process guidance", "Q&A support"]
-    }
-  ];
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-4 text-gray-600">Loading templates...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center">
+          <p className="text-red-600">Error loading templates: {error.message}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -47,24 +48,31 @@ const TemplateGallery = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {templates.map((template) => (
+        {templates?.map((template) => (
           <Card key={template.id} className="cursor-pointer hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <Badge variant="secondary">{template.category}</Badge>
+                <Badge variant="secondary" className="capitalize">
+                  {template.category.replace('-', ' ')}
+                </Badge>
                 <Sparkles className="w-5 h-5 text-blue-500" />
               </div>
-              <CardTitle className="text-xl">{template.title}</CardTitle>
+              <CardTitle className="text-xl">{template.name}</CardTitle>
               <CardDescription>{template.description}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-2 mb-4">
-                {template.features.map((feature, index) => (
+                {template.default_config?.capabilities?.map((capability: string, index: number) => (
                   <div key={index} className="flex items-center text-sm text-gray-600">
                     <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
-                    {feature}
+                    {capability.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                   </div>
-                ))}
+                )) || (
+                  <div className="flex items-center text-sm text-gray-600">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                    General purpose AI agent
+                  </div>
+                )}
               </div>
               <Button 
                 className="w-full" 
