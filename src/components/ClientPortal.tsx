@@ -1,49 +1,65 @@
 
 import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, MessageSquare } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowLeft, Bot, MessageCircle } from 'lucide-react';
 
 const ClientPortal = () => {
-  const { agentId } = useParams();
   const navigate = useNavigate();
+  const { agentId } = useParams();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Button variant="ghost" onClick={() => navigate('/dashboard')}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Dashboard
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Client Portal</h1>
-            <p className="text-gray-600">Agent ID: {agentId}</p>
-          </div>
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex items-center gap-4 mb-8">
+        <Button variant="ghost" onClick={() => navigate('/dashboard')}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Dashboard
+        </Button>
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Agent Portal</h1>
+          <p className="text-gray-600">Interact with Agent {agentId}</p>
         </div>
+      </div>
 
-        <div className="max-w-4xl mx-auto">
-          <Card>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <Card className="h-96">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="w-5 h-5" />
-                Chat with AI Agent
+                <MessageCircle className="w-5 h-5" />
+                Chat Interface
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="border rounded-lg p-4 h-96 bg-white mb-4">
-                <div className="flex items-center justify-center h-full text-gray-500">
-                  Chat interface will be implemented here
-                </div>
+            <CardContent className="flex items-center justify-center h-full">
+              <div className="text-center text-gray-500">
+                <Bot className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+                <p>Chat interface will be available here</p>
               </div>
-              <div className="flex gap-2">
-                <input 
-                  type="text" 
-                  placeholder="Type your message..."
-                  className="flex-1 px-3 py-2 border rounded-md"
-                />
-                <Button>Send</Button>
+            </CardContent>
+          </Card>
+        </div>
+        
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Agent Info</CardTitle>
+              <CardDescription>Details about this AI agent</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div>
+                  <span className="font-medium">Status:</span>
+                  <span className="ml-2 text-green-600">Active</span>
+                </div>
+                <div>
+                  <span className="font-medium">Type:</span>
+                  <span className="ml-2">Customer Support</span>
+                </div>
+                <div>
+                  <span className="font-medium">Last Updated:</span>
+                  <span className="ml-2">2 hours ago</span>
+                </div>
               </div>
             </CardContent>
           </Card>
