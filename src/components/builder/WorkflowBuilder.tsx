@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -276,7 +275,7 @@ const WorkflowBuilder = () => {
                     
                     {/* Add Node Button */}
                     <div className="text-center py-4">
-                      <Button variant="dashed" className="border-dashed border-2 border-gray-300 hover:border-blue-400">
+                      <Button variant="outline" className="border-dashed border-2 border-gray-300 hover:border-blue-400">
                         <Plus className="w-4 h-4 mr-2" />
                         Add Step
                       </Button>
