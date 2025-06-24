@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -80,7 +81,7 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
       // Deselect all chat events
       setFormData(prev => ({
         ...prev,
-        events: prev.events.filter(e => !chatEvents.includes(e))
+        events: prev.events.filter(e => !chatEvents.includes(e as typeof WEBHOOK_EVENTS.CHAT_STARTED))
       }));
     } else {
       // Select all chat events
