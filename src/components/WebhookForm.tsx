@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, Save, X } from 'lucide-react';
+import { ArrowLeft, Save, X } from elucidating-react';
 import { useCreateWebhook, useUpdateWebhook } from '@/hooks/useWebhooks';
 import { WebhookConfig, WEBHOOK_EVENTS } from '@/services/webhookService';
 
@@ -31,12 +31,12 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
   useEffect(() => {
     if (webhook) {
       setFormData({
-        name: webhook.name,
-        url: webhook.url,
-        events: webhook.events,
+        name: webhook.name || '',
+        url: webhook.url || '',
+        events: webhook.events || [],
         secret_key: webhook.secret_key || '',
-        retry_count: webhook.retry_count,
-        timeout_seconds: webhook.timeout_seconds
+        retry_count: webhook.retry_count || 3,
+        timeout_seconds: webhook.timeout_seconds || 30
       });
     }
   }, [webhook]);
@@ -60,6 +60,11 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
   };
 
   const handleEventChange = (eventType: string, checked: boolean) => {
+    if (!eventType || eventType === '') {
+      console.warn('Attempted to handle event change with empty eventType');
+      return;
+    }
+    
     setFormData(prev => ({
       ...prev,
       events: checked 
@@ -68,27 +73,30 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
     }));
   };
 
+  // Filter out any empty or undefined events
+  const validWebhookEvents = Object.values(WEBHOOK_EVENTS).filter(event => event && event !== '');
+
   const eventCategories = {
     'Agent Events': [
-      WEBHOOK_EVENTS.AGENT_CREATED,
-      WEBHOOK_EVENTS.AGENT_UPDATED,
-      WEBHOOK_EVENTS.AGENT_DELETED,
-      WEBHOOK_EVENTS.AGENT_DEPLOYED
-    ],
+      'agent.created',
+      'agent.updated', 
+      'agent.deleted',
+      'agent.deployed'
+    ].filter(event => validWebhookEvents.includes(event)),
     'Chat Events': [
-      WEBHOOK_EVENTS.CHAT_STARTED,
-      WEBHOOK_EVENTS.CHAT_MESSAGE,
-      WEBHOOK_EVENTS.CHAT_COMPLETED
-    ],
+      'chat.started',
+      'chat.message',
+      'chat.completed'
+    ].filter(event => validWebhookEvents.includes(event)),
     'File Events': [
-      WEBHOOK_EVENTS.FILE_UPLOADED,
-      WEBHOOK_EVENTS.FILE_PROCESSED
-    ],
+      'file.uploaded',
+      'file.processed'
+    ].filter(event => validWebhookEvents.includes(event)),
     'System Events': [
-      WEBHOOK_EVENTS.KNOWLEDGE_BASE_UPDATED,
-      WEBHOOK_EVENTS.USER_REGISTERED,
-      WEBHOOK_EVENTS.SYSTEM_ERROR
-    ]
+      'knowledge_base.updated',
+      'user.registered',
+      'system.error'
+    ].filter(event => validWebhookEvents.includes(event))
   };
 
   return (
@@ -163,7 +171,7 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
                     min="0"
                     max="10"
                     value={formData.retry_count}
-                    onChange={(e) => setFormData(prev => ({ ...prev, retry_count: parseInt(e.target.value) }))}
+                    onChange={(e) => setFormData(prev => ({ ...prev, retry_count: parseInt(e.target.value) || 0 }))}
                   />
                 </div>
 
@@ -175,7 +183,7 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
                     min="5"
                     max="300"
                     value={formData.timeout_seconds}
-                    onChange={(e) => setFormData(prev => ({ ...prev, timeout_seconds: parseInt(e.target.value) }))}
+                    onChange={(e) => setFormData(prev => ({ ...prev, timeout_seconds: parseInt(e.target.value) || 30 }))}
                   />
                 </div>
               </div>
@@ -196,18 +204,25 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
                 <div key={category}>
                   <h4 className="font-medium mb-3">{category}</h4>
                   <div className="grid grid-cols-1 gap-3">
-                    {events.map((eventType) => (
-                      <div key={eventType} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={eventType}
-                          checked={formData.events.includes(eventType)}
-                          onCheckedChange={(checked) => handleEventChange(eventType, checked as boolean)}
-                        />
-                        <Label htmlFor={eventType} className="text-sm">
-                          {eventType}
-                        </Label>
-                      </div>
-                    ))}
+                    {events.map((eventType) => {
+                      // Ensure eventType is valid before rendering
+                      if (!eventType || eventType === '') {
+                        return null;
+                      }
+                      
+                      return (
+                        <div key={eventType} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={eventType}
+                            checked={formData.events.includes(eventType)}
+                            onCheckedChange={(checked) => handleEventChange(eventType, checked as boolean)}
+                          />
+                          <Label htmlFor={eventType} className="text-sm">
+                            {eventType}
+                          </Label>
+                        </div>
+                      );
+                    })}
                   </div>
                   {category !== 'System Events' && <Separator className="mt-4" />}
                 </div>
