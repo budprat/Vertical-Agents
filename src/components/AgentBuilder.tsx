@@ -8,6 +8,7 @@ import { ArrowLeft, Settings, TestTube, Rocket, Bot } from 'lucide-react';
 import { useAgent } from '@/hooks/useAgents';
 import { useAgentTemplate } from '@/hooks/useAgentTemplates';
 import PersonaConfig from './builder/PersonaConfig';
+import KnowledgeBase from './builder/KnowledgeBase';
 import AgentTester from './AgentTester';
 
 const AgentBuilder = () => {
@@ -84,14 +85,7 @@ const AgentBuilder = () => {
           </TabsContent>
 
           <TabsContent value="knowledge">
-            <Card>
-              <CardHeader>
-                <CardTitle>Knowledge Base Configuration</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-gray-600">Knowledge base configuration coming soon...</p>
-              </CardContent>
-            </Card>
+            <KnowledgeBase agentId={agentId} />
           </TabsContent>
 
           <TabsContent value="testing">

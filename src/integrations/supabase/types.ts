@@ -9,6 +9,44 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agent_knowledge_chunks: {
+        Row: {
+          agent_id: string
+          content: string
+          created_at: string | null
+          embedding: string | null
+          id: string
+          metadata: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          agent_id: string
+          content: string
+          created_at?: string | null
+          embedding?: string | null
+          id?: string
+          metadata?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          agent_id?: string
+          content?: string
+          created_at?: string | null
+          embedding?: string | null
+          id?: string
+          metadata?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_knowledge_chunks_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_templates: {
         Row: {
           category: string | null
@@ -879,6 +917,20 @@ export type Database = {
         Args: { query_embedding: string; match_count?: number; filter?: Json }
         Returns: {
           id: number
+          content: string
+          metadata: Json
+          similarity: number
+        }[]
+      }
+      search_agent_knowledge: {
+        Args: {
+          p_agent_id: string
+          p_query_embedding: string
+          p_match_threshold?: number
+          p_match_count?: number
+        }
+        Returns: {
+          id: string
           content: string
           metadata: Json
           similarity: number

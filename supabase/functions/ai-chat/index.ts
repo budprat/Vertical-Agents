@@ -41,7 +41,7 @@ serve(async (req) => {
       );
     }
 
-    const { message, agentId, conversationHistory = [] } = await req.json();
+    const { message, agentId, conversationHistory = [], relevantKnowledge = '' } = await req.json();
 
     // Get agent configuration if agentId is provided
     let agentConfig = null;
@@ -70,7 +70,11 @@ serve(async (req) => {
 Personality traits: ${JSON.stringify(persona)}
 Knowledge base: ${JSON.stringify(knowledge)}
 
-Please respond according to your configured personality and use the knowledge base when relevant.`;
+${relevantKnowledge ? `Relevant context from knowledge base:\n${relevantKnowledge}\n\n` : ''}
+
+Please respond according to your configured personality and use the knowledge base context when relevant. If the context provides relevant information, incorporate it naturally into your response.`;
+    } else if (relevantKnowledge) {
+      systemMessage += `\n\nRelevant context:\n${relevantKnowledge}\n\nUse this context to provide more accurate and helpful responses.`;
     }
 
     // Prepare messages for OpenAI
