@@ -51,24 +51,7 @@ serve(async (req) => {
           if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].output) {
             aiResponseContent = parsed[0].output;
             console.log('Extracted output field:', aiResponseContent);
-          } else {
-            console.log('Array format not as expected, using fallback parsing');
-            // Fallback to existing logic
-            const firstItem = parsed[0];
-            aiResponseContent = firstItem.output || 
-                             firstItem.response || 
-                             firstItem.message || 
-                             firstItem.text || 
-                             JSON.stringify(firstItem);
           }
-        } else if (content.startsWith('{') && content.includes('"output"')) {
-          // Handle single object format
-          const parsed = JSON.parse(content);
-          aiResponseContent = parsed.output || 
-                            parsed.response || 
-                            parsed.message || 
-                            parsed.text || 
-                            JSON.stringify(parsed);
         }
       } else if (Array.isArray(content)) {
         // Direct array from N8N
@@ -76,14 +59,6 @@ serve(async (req) => {
         if (content.length > 0 && content[0].output) {
           aiResponseContent = content[0].output;
           console.log('Extracted output from direct array:', aiResponseContent);
-        } else {
-          // Fallback for array without output field
-          const firstItem = content[0];
-          aiResponseContent = firstItem.output || 
-                            firstItem.response || 
-                            firstItem.message || 
-                            firstItem.text || 
-                            JSON.stringify(firstItem);
         }
       } else if (typeof content === 'object' && content.output) {
         // Direct object with output field
@@ -103,7 +78,7 @@ serve(async (req) => {
       aiResponseContent = JSON.stringify(aiResponseContent);
     }
 
-    // Save the AI response to the database
+    // Save the AI response directly to the database
     if (conversation_id) {
       const { error: saveError } = await supabase
         .from('messages')
@@ -117,36 +92,18 @@ serve(async (req) => {
 
       if (saveError) {
         console.error('Error saving N8N AI message:', saveError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to save AI response' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       } else {
-        console.log('N8N AI message saved to database');
+        console.log('N8N AI message saved to database successfully');
       }
     }
 
-    // Broadcast the AI response via Supabase realtime
-    const channel = supabase.channel('webhook-responses');
-    
-    const payload = {
-      conversation_id,
-      content: aiResponseContent,
-      agent_id,
-      sessionId,
-      created_at: new Date().toISOString(),
-      source: 'n8n_ai_agent'
-    };
-    
-    console.log('Broadcasting N8N AI response via realtime:', payload);
-    
-    await channel.send({
-      type: 'broadcast',
-      event: 'ai_response',
-      payload: payload
-    });
-
-    console.log('N8N AI response broadcasted successfully');
-
     return new Response(
       JSON.stringify({ 
-        message: 'N8N AI response processed successfully',
+        message: 'N8N AI response processed and saved successfully',
         processed_content: aiResponseContent,
         original_content: content
       }),

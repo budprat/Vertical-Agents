@@ -1,21 +1,21 @@
 
 import { useState, useEffect } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { aiService, ChatMessage, ChatRequest } from '@/services/aiService';
 import { WebhookIntegration } from '@/services/webhookIntegration';
 import { useConversationTracking } from './useConversationTracking';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 export const useAIChat = (conversationId?: string) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessionId] = useState(() => crypto.randomUUID()); // Generate unique session ID
   const { incrementMessageCount, completeConversation } = useConversationTracking(conversationId);
+  const queryClient = useQueryClient();
 
   console.log('useAIChat initialized with sessionId:', sessionId, 'conversationId:', conversationId);
 
   // Load conversation history
-  const { data: conversationHistory, isLoading: isLoadingHistory } = useQuery({
+  const { data: conversationHistory, isLoading: isLoadingHistory, refetch: refetchHistory } = useQuery({
     queryKey: ['conversation', conversationId],
     queryFn: () => conversationId ? aiService.getConversationHistory(conversationId) : Promise.resolve([]),
     enabled: !!conversationId,
@@ -28,57 +28,6 @@ export const useAIChat = (conversationId?: string) => {
       setMessages(conversationHistory);
     }
   }, [conversationHistory]);
-
-  // Listen for N8N AI responses via Supabase realtime
-  useEffect(() => {
-    console.log('Setting up realtime subscription for N8N AI responses');
-    const channel = supabase.channel('webhook-responses');
-    
-    channel
-      .on('broadcast', { event: 'ai_response' }, (payload) => {
-        console.log('Received N8N AI response via realtime:', payload);
-        console.log('Current sessionId:', sessionId, 'Payload sessionId:', payload.payload?.sessionId);
-        console.log('Current conversationId:', conversationId, 'Payload conversationId:', payload.payload?.conversation_id);
-        
-        // Check if this response is for our session or conversation
-        const isForThisSession = sessionId && payload.payload?.sessionId === sessionId;
-        const isForThisConversation = conversationId && payload.payload?.conversation_id === conversationId;
-        const isFromN8N = payload.payload?.source === 'n8n_ai_agent';
-        
-        console.log('Session match:', isForThisSession, 'Conversation match:', isForThisConversation, 'From N8N:', isFromN8N);
-        
-        if ((isForThisSession || isForThisConversation) && payload.payload?.content) {
-          const aiMessage: ChatMessage = {
-            id: Date.now().toString() + '_ai',
-            content: payload.payload.content,
-            is_user: false,
-            created_at: payload.payload.created_at || new Date().toISOString()
-          };
-          
-          console.log('Adding N8N AI message to chat:', aiMessage);
-          setMessages(prev => {
-            console.log('Previous messages count:', prev.length);
-            const newMessages = [...prev, aiMessage];
-            console.log('New messages count:', newMessages.length);
-            return newMessages;
-          });
-          
-          incrementMessageCount();
-          console.log('N8N AI response added to chat:', payload.payload.content);
-          toast.success('AI response received from N8N');
-        } else {
-          console.log('N8N response not for this session/conversation, ignoring');
-        }
-      })
-      .subscribe((status) => {
-        console.log('N8N realtime subscription status:', status);
-      });
-
-    return () => {
-      console.log('Cleaning up N8N realtime subscription');
-      supabase.removeChannel(channel);
-    };
-  }, [sessionId, conversationId, incrementMessageCount]);
 
   // Send message to N8N via webhook
   const sendMessageMutation = useMutation({
@@ -117,8 +66,17 @@ export const useAIChat = (conversationId?: string) => {
           sessionId: sessionId,
           agent_id: agentId
         });
-        console.log('Message sent to N8N webhook successfully - waiting for AI response');
+        console.log('Message sent to N8N webhook successfully');
         toast.success('Message sent to N8N AI agent');
+        
+        // Refresh conversation history after a short delay to get the AI response
+        setTimeout(() => {
+          if (conversationId) {
+            console.log('Refreshing conversation history to get AI response');
+            refetchHistory();
+          }
+        }, 2000);
+        
       } catch (webhookError) {
         console.error('Failed to send message to N8N webhook:', webhookError);
         throw new Error('Failed to send message to N8N AI agent');
@@ -127,7 +85,7 @@ export const useAIChat = (conversationId?: string) => {
       return { agentId };
     },
     onSuccess: async (data) => {
-      console.log('Message sent to N8N successfully, waiting for AI response...');
+      console.log('Message sent to N8N successfully, AI response will be loaded via history refresh');
     },
     onError: (error: any) => {
       console.error('Error sending message to N8N:', error);
@@ -197,6 +155,7 @@ export const useAIChat = (conversationId?: string) => {
     isCreatingConversation: createConversationMutation.isPending,
     isLoadingHistory,
     completeConversation,
-    sessionId
+    sessionId,
+    refetchHistory
   };
 };
