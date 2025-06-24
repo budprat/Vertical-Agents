@@ -33,49 +33,74 @@ serve(async (req) => {
     }
 
     console.log('N8N webhook response received:', { conversation_id, content, agent_id, sessionId });
+    console.log('Raw content type:', typeof content);
+    console.log('Raw content value:', content);
 
-    // Process the N8N AI agent response
+    // Process the N8N AI agent response with specific handling for the expected format
     let aiResponseContent = content;
     
-    // Handle different N8N response formats
     try {
+      // Handle the specific N8N format: [{"output": "response text"}]
       if (typeof content === 'string') {
         // Try to parse if it's JSON string
-        if (content.startsWith('[{') || content.startsWith('{')) {
+        if (content.startsWith('[{') && content.includes('"output"')) {
           const parsed = JSON.parse(content);
+          console.log('Parsed N8N response:', parsed);
           
-          // Handle array format from N8N
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            // Look for common N8N output fields
+          // Handle the specific array format with output field
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].output) {
+            aiResponseContent = parsed[0].output;
+            console.log('Extracted output field:', aiResponseContent);
+          } else {
+            console.log('Array format not as expected, using fallback parsing');
+            // Fallback to existing logic
             const firstItem = parsed[0];
             aiResponseContent = firstItem.output || 
                              firstItem.response || 
                              firstItem.message || 
                              firstItem.text || 
                              JSON.stringify(firstItem);
-          } 
-          // Handle object format
-          else if (typeof parsed === 'object') {
-            aiResponseContent = parsed.output || 
-                              parsed.response || 
-                              parsed.message || 
-                              parsed.text || 
-                              JSON.stringify(parsed);
           }
+        } else if (content.startsWith('{') && content.includes('"output"')) {
+          // Handle single object format
+          const parsed = JSON.parse(content);
+          aiResponseContent = parsed.output || 
+                            parsed.response || 
+                            parsed.message || 
+                            parsed.text || 
+                            JSON.stringify(parsed);
         }
-      } else if (typeof content === 'object') {
-        // Direct object from N8N
-        aiResponseContent = content.output || 
-                          content.response || 
-                          content.message || 
-                          content.text || 
-                          JSON.stringify(content);
+      } else if (Array.isArray(content)) {
+        // Direct array from N8N
+        console.log('Direct array content:', content);
+        if (content.length > 0 && content[0].output) {
+          aiResponseContent = content[0].output;
+          console.log('Extracted output from direct array:', aiResponseContent);
+        } else {
+          // Fallback for array without output field
+          const firstItem = content[0];
+          aiResponseContent = firstItem.output || 
+                            firstItem.response || 
+                            firstItem.message || 
+                            firstItem.text || 
+                            JSON.stringify(firstItem);
+        }
+      } else if (typeof content === 'object' && content.output) {
+        // Direct object with output field
+        aiResponseContent = content.output;
+        console.log('Extracted output from direct object:', aiResponseContent);
       }
       
-      console.log('Processed N8N AI response:', aiResponseContent);
+      console.log('Final processed N8N AI response:', aiResponseContent);
     } catch (parseError) {
-      console.log('Using original content as N8N response:', parseError);
+      console.log('Error parsing N8N response, using original content:', parseError);
+      console.log('Original content will be used as-is:', content);
       // Use original content if parsing fails
+    }
+
+    // Ensure we have a valid string response
+    if (typeof aiResponseContent !== 'string') {
+      aiResponseContent = JSON.stringify(aiResponseContent);
     }
 
     // Save the AI response to the database
@@ -122,7 +147,8 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         message: 'N8N AI response processed successfully',
-        processed_content: aiResponseContent
+        processed_content: aiResponseContent,
+        original_content: content
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
