@@ -36,11 +36,19 @@ class AIService {
   }
 
   async createConversation(title?: string): Promise<string> {
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) {
+      throw new Error('User not authenticated');
+    }
+
     const { data, error } = await supabase
       .from('conversations')
       .insert([
         {
           title: title || 'New Conversation',
+          user_id: user.id,
         }
       ])
       .select()

@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { aiService, ChatMessage, ChatRequest } from '@/services/aiService';
 import { toast } from 'sonner';
@@ -12,10 +12,14 @@ export const useAIChat = (conversationId?: string) => {
     queryKey: ['conversation', conversationId],
     queryFn: () => conversationId ? aiService.getConversationHistory(conversationId) : Promise.resolve([]),
     enabled: !!conversationId,
-    onSuccess: (data) => {
-      setMessages(data);
-    }
   });
+
+  // Update messages when conversation history loads
+  useEffect(() => {
+    if (conversationHistory) {
+      setMessages(conversationHistory);
+    }
+  }, [conversationHistory]);
 
   // Send message mutation
   const sendMessageMutation = useMutation({
