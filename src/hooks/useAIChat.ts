@@ -30,27 +30,6 @@ export const useAIChat = (initialConversationId?: string) => {
     }
   }, [conversationHistory]);
 
-  // Create conversation mutation
-  const createConversationMutation = useMutation({
-    mutationFn: (title?: string) => aiService.createConversation(title),
-    onSuccess: async (newConversationId: string) => {
-      console.log('Conversation created:', newConversationId);
-      setConversationId(newConversationId);
-      
-      // Trigger N8N chat started webhook
-      try {
-        await WebhookIntegration.triggerChatStarted(newConversationId, undefined, sessionId);
-        console.log('N8N chat started webhook triggered successfully');
-      } catch (webhookError) {
-        console.error('Failed to trigger N8N chat started webhook:', webhookError);
-      }
-    },
-    onError: (error: any) => {
-      console.error('Error creating conversation:', error);
-      toast.error(error.message || 'Failed to create conversation');
-    }
-  });
-
   // Send message to N8N via webhook
   const sendMessageMutation = useMutation({
     mutationFn: async ({ message, agentId }: { message: string; agentId?: string }) => {
@@ -168,8 +147,6 @@ export const useAIChat = (initialConversationId?: string) => {
     sendMessage: sendMessageMutation.mutate,
     addAIResponse,
     isSending: sendMessageMutation.isPending,
-    createConversation: createConversationMutation.mutate,
-    isCreatingConversation: createConversationMutation.isPending,
     isLoadingHistory,
     completeConversation,
     sessionId,
