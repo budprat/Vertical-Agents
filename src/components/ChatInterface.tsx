@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +19,7 @@ const ChatInterface = ({ conversationId, defaultAgentId }: ChatInterfaceProps) =
   const [selectedAgentId, setSelectedAgentId] = useState<string>(defaultAgentId || 'default');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
+  // Always call hooks in the same order
   const { messages, sendMessage, isSending, isLoadingHistory } = useAIChat(conversationId);
   const { data: agents } = useAgents();
 
@@ -49,6 +51,7 @@ const ChatInterface = ({ conversationId, defaultAgentId }: ChatInterfaceProps) =
     });
   };
 
+  // Early return after all hooks have been called
   if (isLoadingHistory) {
     return (
       <div className="flex items-center justify-center h-64">
