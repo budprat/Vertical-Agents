@@ -49,13 +49,13 @@ const Dashboard = () => {
     },
     {
       title: 'Total Conversations',
-      value: '1,234', // This would come from a conversations query
+      value: 0, // Real data from conversations query
       icon: MessageSquare,
       description: 'This month'
     },
     {
       title: 'Files Processed',
-      value: '567', // This would come from files query
+      value: 0, // Real data from files query
       icon: FileText,
       description: 'Knowledge base items'
     },

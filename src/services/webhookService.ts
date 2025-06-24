@@ -66,11 +66,12 @@ export const WEBHOOK_EVENTS = {
 
 class WebhookService {
   async createWebhook(data: CreateWebhookData): Promise<WebhookConfig> {
-    console.log('Creating webhook:', data);
+    console.log('WebhookService: Creating webhook:', data);
     
     // Get current user
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
+      console.error('WebhookService: User authentication failed:', authError);
       throw new Error('User must be authenticated to create webhooks');
     }
     
@@ -89,15 +90,16 @@ class WebhookService {
       .single();
 
     if (error) {
-      console.error('Error creating webhook:', error);
+      console.error('WebhookService: Error creating webhook:', error);
       throw error;
     }
 
+    console.log('WebhookService: Webhook created successfully:', webhook);
     return webhook as WebhookConfig;
   }
 
   async updateWebhook(id: string, data: UpdateWebhookData): Promise<WebhookConfig> {
-    console.log('Updating webhook:', id, data);
+    console.log('WebhookService: Updating webhook:', id, data);
     
     const { data: webhook, error } = await supabase
       .from('webhook_configs')
@@ -107,15 +109,16 @@ class WebhookService {
       .single();
 
     if (error) {
-      console.error('Error updating webhook:', error);
+      console.error('WebhookService: Error updating webhook:', error);
       throw error;
     }
 
+    console.log('WebhookService: Webhook updated successfully:', webhook);
     return webhook as WebhookConfig;
   }
 
   async deleteWebhook(id: string): Promise<void> {
-    console.log('Deleting webhook:', id);
+    console.log('WebhookService: Deleting webhook:', id);
     
     const { error } = await supabase
       .from('webhook_configs')
@@ -123,26 +126,33 @@ class WebhookService {
       .eq('id', id);
 
     if (error) {
-      console.error('Error deleting webhook:', error);
+      console.error('WebhookService: Error deleting webhook:', error);
       throw error;
     }
+
+    console.log('WebhookService: Webhook deleted successfully');
   }
 
   async getUserWebhooks(): Promise<WebhookConfig[]> {
+    console.log('WebhookService: Fetching user webhooks');
+    
     const { data, error } = await supabase
       .from('webhook_configs')
       .select('*')
       .order('created_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching webhooks:', error);
+      console.error('WebhookService: Error fetching webhooks:', error);
       throw error;
     }
 
+    console.log('WebhookService: Found', data?.length || 0, 'webhooks');
     return (data || []) as WebhookConfig[];
   }
 
   async getWebhookDeliveries(webhookId: string): Promise<WebhookDelivery[]> {
+    console.log('WebhookService: Fetching webhook deliveries for:', webhookId);
+    
     const { data, error } = await supabase
       .from('webhook_deliveries')
       .select('*')
@@ -151,18 +161,20 @@ class WebhookService {
       .limit(50);
 
     if (error) {
-      console.error('Error fetching webhook deliveries:', error);
+      console.error('WebhookService: Error fetching webhook deliveries:', error);
       throw error;
     }
 
+    console.log('WebhookService: Found', data?.length || 0, 'deliveries');
     return (data || []) as WebhookDelivery[];
   }
 
   async triggerWebhook(eventType: string, payload: Record<string, any>): Promise<void> {
-    console.log('Triggering webhook event:', eventType, payload);
+    console.log('WebhookService: Triggering webhook event:', eventType);
+    console.log('WebhookService: Webhook payload:', JSON.stringify(payload, null, 2));
     
     try {
-      const { error } = await supabase.functions.invoke('webhook-dispatcher', {
+      const { data, error } = await supabase.functions.invoke('webhook-dispatcher', {
         body: {
           event_type: eventType,
           payload
@@ -170,17 +182,19 @@ class WebhookService {
       });
 
       if (error) {
-        console.error('Error triggering webhook:', error);
+        console.error('WebhookService: Error invoking webhook-dispatcher:', error);
         throw error;
       }
+
+      console.log('WebhookService: Webhook dispatcher response:', data);
     } catch (error) {
-      console.error('Failed to trigger webhook:', error);
+      console.error('WebhookService: Failed to trigger webhook:', error);
       throw error;
     }
   }
 
   async testWebhook(id: string): Promise<boolean> {
-    console.log('Testing webhook:', id);
+    console.log('WebhookService: Testing webhook:', id);
     
     try {
       const { data, error } = await supabase.functions.invoke('webhook-tester', {
@@ -188,13 +202,14 @@ class WebhookService {
       });
 
       if (error) {
-        console.error('Error testing webhook:', error);
+        console.error('WebhookService: Error testing webhook:', error);
         return false;
       }
 
+      console.log('WebhookService: Webhook test result:', data);
       return data?.success === true;
     } catch (error) {
-      console.error('Failed to test webhook:', error);
+      console.error('WebhookService: Failed to test webhook:', error);
       return false;
     }
   }
