@@ -68,16 +68,23 @@ class WebhookService {
   async createWebhook(data: CreateWebhookData): Promise<WebhookConfig> {
     console.log('Creating webhook:', data);
     
+    // Get current user
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      throw new Error('User must be authenticated to create webhooks');
+    }
+    
     const { data: webhook, error } = await supabase
       .from('webhook_configs')
-      .insert([{
+      .insert({
+        user_id: user.id,
         name: data.name,
         url: data.url,
         events: data.events,
         secret_key: data.secret_key,
         retry_count: data.retry_count || 3,
         timeout_seconds: data.timeout_seconds || 30
-      }])
+      })
       .select()
       .single();
 
