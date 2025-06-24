@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { ArrowLeft, Save, X } from elucidating-react';
+import { ArrowLeft, Save, X } from 'lucide-react';
 import { useCreateWebhook, useUpdateWebhook } from '@/hooks/useWebhooks';
 import { WebhookConfig, WEBHOOK_EVENTS } from '@/services/webhookService';
 
