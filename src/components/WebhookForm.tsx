@@ -60,7 +60,7 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
   };
 
   const handleEventChange = (eventType: string, checked: boolean) => {
-    if (!eventType || eventType === '') {
+    if (!eventType) {
       console.warn('Attempted to handle event change with empty eventType');
       return;
     }
@@ -73,30 +73,30 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
     }));
   };
 
-  // Filter out any empty or undefined events
-  const validWebhookEvents = Object.values(WEBHOOK_EVENTS).filter(event => event && event !== '');
+  // Get all webhook event values as an array of strings
+  const allWebhookEvents = Object.values(WEBHOOK_EVENTS);
 
   const eventCategories = {
     'Agent Events': [
-      'agent.created',
-      'agent.updated', 
-      'agent.deleted',
-      'agent.deployed'
-    ].filter(event => validWebhookEvents.includes(event)),
+      WEBHOOK_EVENTS.AGENT_CREATED,
+      WEBHOOK_EVENTS.AGENT_UPDATED, 
+      WEBHOOK_EVENTS.AGENT_DELETED,
+      WEBHOOK_EVENTS.AGENT_DEPLOYED
+    ],
     'Chat Events': [
-      'chat.started',
-      'chat.message',
-      'chat.completed'
-    ].filter(event => validWebhookEvents.includes(event)),
+      WEBHOOK_EVENTS.CHAT_STARTED,
+      WEBHOOK_EVENTS.CHAT_MESSAGE,
+      WEBHOOK_EVENTS.CHAT_COMPLETED
+    ],
     'File Events': [
-      'file.uploaded',
-      'file.processed'
-    ].filter(event => validWebhookEvents.includes(event)),
+      WEBHOOK_EVENTS.FILE_UPLOADED,
+      WEBHOOK_EVENTS.FILE_PROCESSED
+    ],
     'System Events': [
-      'knowledge_base.updated',
-      'user.registered',
-      'system.error'
-    ].filter(event => validWebhookEvents.includes(event))
+      WEBHOOK_EVENTS.KNOWLEDGE_BASE_UPDATED,
+      WEBHOOK_EVENTS.USER_REGISTERED,
+      WEBHOOK_EVENTS.SYSTEM_ERROR
+    ]
   };
 
   return (
@@ -204,25 +204,18 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
                 <div key={category}>
                   <h4 className="font-medium mb-3">{category}</h4>
                   <div className="grid grid-cols-1 gap-3">
-                    {events.map((eventType) => {
-                      // Ensure eventType is valid before rendering
-                      if (!eventType || eventType === '') {
-                        return null;
-                      }
-                      
-                      return (
-                        <div key={eventType} className="flex items-center space-x-2">
-                          <Checkbox
-                            id={eventType}
-                            checked={formData.events.includes(eventType)}
-                            onCheckedChange={(checked) => handleEventChange(eventType, checked as boolean)}
-                          />
-                          <Label htmlFor={eventType} className="text-sm">
-                            {eventType}
-                          </Label>
-                        </div>
-                      );
-                    })}
+                    {events.map((eventType) => (
+                      <div key={eventType} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={eventType}
+                          checked={formData.events.includes(eventType)}
+                          onCheckedChange={(checked) => handleEventChange(eventType, checked as boolean)}
+                        />
+                        <Label htmlFor={eventType} className="text-sm">
+                          {eventType}
+                        </Label>
+                      </div>
+                    ))}
                   </div>
                   {category !== 'System Events' && <Separator className="mt-4" />}
                 </div>
