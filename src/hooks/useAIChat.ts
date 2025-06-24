@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { aiService, ChatMessage, ChatRequest } from '@/services/aiService';
 import { WebhookIntegration } from '@/services/webhookIntegration';
 import { useConversationTracking } from './useConversationTracking';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 export const useAIChat = (conversationId?: string) => {
@@ -27,6 +28,37 @@ export const useAIChat = (conversationId?: string) => {
       setMessages(conversationHistory);
     }
   }, [conversationHistory]);
+
+  // Listen for webhook responses via Supabase realtime
+  useEffect(() => {
+    const channel = supabase.channel('webhook-responses');
+    
+    channel
+      .on('broadcast', { event: 'ai_response' }, (payload) => {
+        console.log('Received webhook response via realtime:', payload);
+        
+        // Check if this response is for our session or conversation
+        if ((sessionId && payload.payload.sessionId === sessionId) || 
+            (conversationId && payload.payload.conversation_id === conversationId)) {
+          
+          const aiMessage: ChatMessage = {
+            id: Date.now().toString() + '_ai',
+            content: payload.payload.content,
+            is_user: false,
+            created_at: payload.payload.created_at
+          };
+          
+          setMessages(prev => [...prev, aiMessage]);
+          incrementMessageCount();
+          console.log('AI response added from webhook via realtime:', payload.payload.content);
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [sessionId, conversationId, incrementMessageCount]);
 
   // Send message mutation - Only trigger webhook, no direct AI response
   const sendMessageMutation = useMutation({
@@ -77,7 +109,7 @@ export const useAIChat = (conversationId?: string) => {
     },
     onSuccess: async (data) => {
       console.log('Message sent via webhook successfully');
-      // No AI response processing here - webhook will handle responses
+      // No AI response processing here - webhook will handle responses via realtime
     },
     onError: (error: any) => {
       console.error('Error sending message via webhook:', error);
@@ -98,7 +130,7 @@ export const useAIChat = (conversationId?: string) => {
     }
   });
 
-  // Function to add AI response (to be called externally when webhook response is received)
+  // Function to add AI response (kept for backward compatibility but now handled via realtime)
   const addAIResponse = (content: string, agentId?: string) => {
     const aiMessage: ChatMessage = {
       id: Date.now().toString() + '_ai',
@@ -116,7 +148,7 @@ export const useAIChat = (conversationId?: string) => {
       aiService.saveMessage(conversationId, content, false);
     }
 
-    console.log('AI response added from webhook:', content);
+    console.log('AI response added manually:', content);
   };
 
   // Create conversation mutation
@@ -142,7 +174,7 @@ export const useAIChat = (conversationId?: string) => {
     messages,
     setMessages,
     sendMessage: sendMessageMutation.mutate,
-    addAIResponse, // New function to add AI responses from webhook
+    addAIResponse, // Keep for backward compatibility
     isSending: sendMessageMutation.isPending,
     createConversation: createConversationMutation.mutate,
     isCreatingConversation: createConversationMutation.isPending,
