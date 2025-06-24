@@ -31,31 +31,48 @@ export const useAIChat = (conversationId?: string) => {
 
   // Listen for webhook responses via Supabase realtime
   useEffect(() => {
+    console.log('Setting up realtime subscription for webhook responses');
     const channel = supabase.channel('webhook-responses');
     
     channel
       .on('broadcast', { event: 'ai_response' }, (payload) => {
         console.log('Received webhook response via realtime:', payload);
+        console.log('Current sessionId:', sessionId, 'Payload sessionId:', payload.payload?.sessionId);
+        console.log('Current conversationId:', conversationId, 'Payload conversationId:', payload.payload?.conversation_id);
         
         // Check if this response is for our session or conversation
-        if ((sessionId && payload.payload.sessionId === sessionId) || 
-            (conversationId && payload.payload.conversation_id === conversationId)) {
-          
+        const isForThisSession = sessionId && payload.payload?.sessionId === sessionId;
+        const isForThisConversation = conversationId && payload.payload?.conversation_id === conversationId;
+        
+        console.log('Session match:', isForThisSession, 'Conversation match:', isForThisConversation);
+        
+        if (isForThisSession || isForThisConversation) {
           const aiMessage: ChatMessage = {
             id: Date.now().toString() + '_ai',
             content: payload.payload.content,
             is_user: false,
-            created_at: payload.payload.created_at
+            created_at: payload.payload.created_at || new Date().toISOString()
           };
           
-          setMessages(prev => [...prev, aiMessage]);
+          console.log('Adding AI message to chat:', aiMessage);
+          setMessages(prev => {
+            console.log('Previous messages count:', prev.length);
+            const newMessages = [...prev, aiMessage];
+            console.log('New messages count:', newMessages.length);
+            return newMessages;
+          });
           incrementMessageCount();
           console.log('AI response added from webhook via realtime:', payload.payload.content);
+        } else {
+          console.log('Response not for this session/conversation, ignoring');
         }
       })
-      .subscribe();
+      .subscribe((status) => {
+        console.log('Realtime subscription status:', status);
+      });
 
     return () => {
+      console.log('Cleaning up realtime subscription');
       supabase.removeChannel(channel);
     };
   }, [sessionId, conversationId, incrementMessageCount]);
