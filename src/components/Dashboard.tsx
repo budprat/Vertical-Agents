@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,6 +29,13 @@ const Dashboard = () => {
   const [showChat, setShowChat] = useState(false);
   const { data: agents } = useAgents();
   const { data: webhooks } = useWebhooks();
+
+  // Add console logging to identify the issue
+  useEffect(() => {
+    console.log('Dashboard rendered, activeTab:', activeTab);
+    console.log('Agents data:', agents);
+    console.log('Webhooks data:', webhooks);
+  }, [activeTab, agents, webhooks]);
 
   const stats = [
     {
@@ -69,14 +75,17 @@ const Dashboard = () => {
   };
 
   if (activeTab === 'webhooks') {
+    console.log('Rendering WebhookManager');
     return <WebhookManager />;
   }
 
   if (activeTab === 'agents') {
+    console.log('Rendering AgentList');
     return <AgentList onViewAgent={handleViewAgent} />;
   }
 
   if (showChat) {
+    console.log('Rendering ChatInterface with agent:', selectedAgent);
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -97,6 +106,7 @@ const Dashboard = () => {
     );
   }
 
+  console.log('Rendering main dashboard overview');
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
