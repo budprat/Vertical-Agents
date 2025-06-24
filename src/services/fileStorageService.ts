@@ -101,7 +101,7 @@ class FileStorageService {
 
       return {
         success: true,
-        file: fileRecord,
+        file: fileRecord as FileUpload,
         publicUrl
       };
 
@@ -132,7 +132,7 @@ class FileStorageService {
         throw error;
       }
 
-      return data || [];
+      return (data || []) as FileUpload[];
     } catch (error: any) {
       console.error('Failed to fetch user files:', error);
       throw error;
@@ -158,7 +158,7 @@ class FileStorageService {
         throw error;
       }
 
-      return data || [];
+      return (data || []) as FileUpload[];
     } catch (error: any) {
       console.error('Failed to fetch agent files:', error);
       throw error;
