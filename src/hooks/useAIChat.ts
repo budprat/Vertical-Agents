@@ -85,9 +85,9 @@ export const useAIChat = (conversationId?: string) => {
   // Create conversation mutation
   const createConversationMutation = useMutation({
     mutationFn: (title?: string) => aiService.createConversation(title),
-    onSuccess: async (conversation) => {
-      // Trigger webhook for chat started
-      await WebhookIntegration.triggerChatStarted(conversation.id);
+    onSuccess: async (conversationId: string) => {
+      // Trigger webhook for chat started - conversationId is the string returned
+      await WebhookIntegration.triggerChatStarted(conversationId);
     },
     onError: (error: any) => {
       console.error('Error creating conversation:', error);

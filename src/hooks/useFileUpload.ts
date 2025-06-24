@@ -1,6 +1,6 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { fileStorageService, UploadFileData } from '@/services/fileStorageService';
+import { fileStorageService } from '@/services/fileStorageService';
 import { WebhookIntegration } from '@/services/webhookIntegration';
 import { toast } from 'sonner';
 
@@ -8,7 +8,13 @@ export const useFileUpload = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: UploadFileData) => fileStorageService.uploadFile(data),
+    mutationFn: async ({ file, fileType, agentId }: { file: File; fileType: 'document' | 'logo' | 'generated'; agentId?: string }) => {
+      const result = await fileStorageService.uploadFile(file, fileType, agentId);
+      if (!result.success) {
+        throw new Error(result.error || 'Upload failed');
+      }
+      return result.file!;
+    },
     onSuccess: async (uploadedFile) => {
       queryClient.invalidateQueries({ queryKey: ['files'] });
       toast.success('File uploaded successfully!');
