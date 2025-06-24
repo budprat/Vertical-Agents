@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,6 +72,31 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
     }));
   };
 
+  const handleSelectAllChatEvents = () => {
+    const chatEvents = [WEBHOOK_EVENTS.CHAT_STARTED, WEBHOOK_EVENTS.CHAT_MESSAGE, WEBHOOK_EVENTS.CHAT_COMPLETED];
+    const allChatEventsSelected = chatEvents.every(event => formData.events.includes(event));
+    
+    if (allChatEventsSelected) {
+      // Deselect all chat events
+      setFormData(prev => ({
+        ...prev,
+        events: prev.events.filter(e => !chatEvents.includes(e))
+      }));
+    } else {
+      // Select all chat events
+      const newEvents = [...formData.events];
+      chatEvents.forEach(event => {
+        if (!newEvents.includes(event)) {
+          newEvents.push(event);
+        }
+      });
+      setFormData(prev => ({
+        ...prev,
+        events: newEvents
+      }));
+    }
+  };
+
   // Get all webhook event values as an array of strings
   const allWebhookEvents = Object.values(WEBHOOK_EVENTS);
 
@@ -98,6 +122,9 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
       WEBHOOK_EVENTS.SYSTEM_ERROR
     ]
   };
+
+  const chatEvents = [WEBHOOK_EVENTS.CHAT_STARTED, WEBHOOK_EVENTS.CHAT_MESSAGE, WEBHOOK_EVENTS.CHAT_COMPLETED];
+  const allChatEventsSelected = chatEvents.every(event => formData.events.includes(event));
 
   return (
     <div className="space-y-6">
@@ -202,7 +229,19 @@ export const WebhookForm: React.FC<WebhookFormProps> = ({ webhook, onClose }) =>
             <div className="space-y-6">
               {Object.entries(eventCategories).map(([category, events]) => (
                 <div key={category}>
-                  <h4 className="font-medium mb-3">{category}</h4>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-medium">{category}</h4>
+                    {category === 'Chat Events' && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleSelectAllChatEvents}
+                      >
+                        {allChatEventsSelected ? 'Deselect All' : 'Select All Chat Events'}
+                      </Button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-1 gap-3">
                     {events.map((eventType) => (
                       <div key={eventType} className="flex items-center space-x-2">
