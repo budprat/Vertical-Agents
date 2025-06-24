@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 export const useAIChat = (conversationId?: string) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sessionId] = useState(() => crypto.randomUUID()); // Generate unique session ID
   const { incrementMessageCount, completeConversation } = useConversationTracking(conversationId);
 
   // Load conversation history
@@ -39,12 +40,17 @@ export const useAIChat = (conversationId?: string) => {
       incrementMessageCount();
 
       // Save user message if we have a conversation
+      let savedUserMessage = userMessage;
       if (conversationId) {
-        const savedMessage = await aiService.saveMessage(conversationId, message, true);
-        
-        // Trigger webhook for chat message
-        await WebhookIntegration.triggerChatMessage(savedMessage);
+        savedUserMessage = await aiService.saveMessage(conversationId, message, true);
       }
+
+      // Trigger webhook for user message with sessionId
+      await WebhookIntegration.triggerChatMessage({
+        ...savedUserMessage,
+        conversation_id: conversationId,
+        sessionId: sessionId
+      });
 
       // Send to AI
       const response = await aiService.sendMessage({
@@ -68,12 +74,17 @@ export const useAIChat = (conversationId?: string) => {
       incrementMessageCount();
 
       // Save AI message if we have a conversation
+      let savedAiMessage = aiMessage;
       if (conversationId) {
-        const savedMessage = await aiService.saveMessage(conversationId, response.response, false);
-        
-        // Trigger webhook for AI response
-        await WebhookIntegration.triggerChatMessage(savedMessage);
+        savedAiMessage = await aiService.saveMessage(conversationId, response.response, false);
       }
+
+      // Trigger webhook for AI response with sessionId
+      await WebhookIntegration.triggerChatMessage({
+        ...savedAiMessage,
+        conversation_id: conversationId,
+        sessionId: sessionId
+      });
 
       toast.success(`Response from ${response.agentUsed}`);
     },
@@ -99,8 +110,8 @@ export const useAIChat = (conversationId?: string) => {
   const createConversationMutation = useMutation({
     mutationFn: (title?: string) => aiService.createConversation(title),
     onSuccess: async (conversationId: string) => {
-      // Trigger webhook for chat started - conversationId is the string returned
-      await WebhookIntegration.triggerChatStarted(conversationId);
+      // Trigger webhook for chat started with sessionId
+      await WebhookIntegration.triggerChatStarted(conversationId, undefined, sessionId);
     },
     onError: (error: any) => {
       console.error('Error creating conversation:', error);
@@ -116,6 +127,7 @@ export const useAIChat = (conversationId?: string) => {
     createConversation: createConversationMutation.mutate,
     isCreatingConversation: createConversationMutation.isPending,
     isLoadingHistory,
-    completeConversation
+    completeConversation,
+    sessionId
   };
 };

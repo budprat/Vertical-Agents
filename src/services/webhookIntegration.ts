@@ -1,4 +1,3 @@
-
 import { webhookService, WEBHOOK_EVENTS } from './webhookService';
 
 // Webhook integration helper functions
@@ -57,11 +56,12 @@ export class WebhookIntegration {
     }
   }
 
-  static async triggerChatStarted(conversationId: string, agentId?: string) {
+  static async triggerChatStarted(conversationId: string, agentId?: string, sessionId?: string) {
     try {
       await webhookService.triggerWebhook(WEBHOOK_EVENTS.CHAT_STARTED, {
         conversation_id: conversationId,
         agent_id: agentId,
+        sessionId: sessionId,
         started_at: new Date().toISOString()
       });
     } catch (error) {
@@ -76,6 +76,7 @@ export class WebhookIntegration {
         conversation_id: messageData.conversation_id,
         content: messageData.content,
         is_user: messageData.is_user,
+        sessionId: messageData.sessionId,
         created_at: messageData.created_at
       });
     } catch (error) {
@@ -83,7 +84,7 @@ export class WebhookIntegration {
     }
   }
 
-  static async triggerChatCompleted(conversationId: string, agentId: string, durationSeconds: number, messageCount: number, completionReason: string) {
+  static async triggerChatCompleted(conversationId: string, agentId: string, durationSeconds: number, messageCount: number, completionReason: string, sessionId?: string) {
     try {
       await webhookService.triggerWebhook(WEBHOOK_EVENTS.CHAT_COMPLETED, {
         conversation_id: conversationId,
@@ -91,6 +92,7 @@ export class WebhookIntegration {
         duration_seconds: durationSeconds,
         message_count: messageCount,
         completion_reason: completionReason,
+        sessionId: sessionId,
         completed_at: new Date().toISOString()
       });
     } catch (error) {
