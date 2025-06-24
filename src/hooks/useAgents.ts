@@ -1,6 +1,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { agentService, Agent, CreateAgentData, UpdateAgentData } from '@/services/agentService';
+import { WebhookIntegration } from '@/services/webhookIntegration';
 import { toast } from 'sonner';
 
 export const useAgents = () => {
@@ -25,9 +26,12 @@ export const useCreateAgent = () => {
 
   return useMutation({
     mutationFn: (data: CreateAgentData) => agentService.createAgent(data),
-    onSuccess: () => {
+    onSuccess: async (newAgent) => {
       queryClient.invalidateQueries({ queryKey: ['agents'] });
       toast.success('Agent created successfully!');
+      
+      // Trigger webhook for agent creation
+      await WebhookIntegration.triggerAgentCreated(newAgent);
     },
     onError: (error: any) => {
       console.error('Error creating agent:', error);
@@ -42,10 +46,13 @@ export const useUpdateAgent = () => {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateAgentData }) =>
       agentService.updateAgent(id, data),
-    onSuccess: (updatedAgent) => {
+    onSuccess: async (updatedAgent) => {
       queryClient.invalidateQueries({ queryKey: ['agents'] });
       queryClient.invalidateQueries({ queryKey: ['agent', updatedAgent.id] });
       toast.success('Agent updated successfully!');
+      
+      // Trigger webhook for agent update
+      await WebhookIntegration.triggerAgentUpdated(updatedAgent);
     },
     onError: (error: any) => {
       console.error('Error updating agent:', error);
@@ -59,9 +66,13 @@ export const useDeleteAgent = () => {
 
   return useMutation({
     mutationFn: (id: string) => agentService.deleteAgent(id),
-    onSuccess: () => {
+    onSuccess: async (_, deletedId) => {
       queryClient.invalidateQueries({ queryKey: ['agents'] });
       toast.success('Agent deleted successfully!');
+      
+      // Trigger webhook for agent deletion
+      const userId = 'current-user-id'; // This should come from auth context
+      await WebhookIntegration.triggerAgentDeleted(deletedId, userId);
     },
     onError: (error: any) => {
       console.error('Error deleting agent:', error);

@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { aiService, ChatMessage, ChatRequest } from '@/services/aiService';
+import { WebhookIntegration } from '@/services/webhookIntegration';
 import { toast } from 'sonner';
 
 export const useAIChat = (conversationId?: string) => {
@@ -36,7 +37,10 @@ export const useAIChat = (conversationId?: string) => {
 
       // Save user message if we have a conversation
       if (conversationId) {
-        await aiService.saveMessage(conversationId, message, true);
+        const savedMessage = await aiService.saveMessage(conversationId, message, true);
+        
+        // Trigger webhook for chat message
+        await WebhookIntegration.triggerChatMessage(savedMessage);
       }
 
       // Send to AI
@@ -61,7 +65,10 @@ export const useAIChat = (conversationId?: string) => {
 
       // Save AI message if we have a conversation
       if (conversationId) {
-        await aiService.saveMessage(conversationId, response.response, false);
+        const savedMessage = await aiService.saveMessage(conversationId, response.response, false);
+        
+        // Trigger webhook for AI response
+        await WebhookIntegration.triggerChatMessage(savedMessage);
       }
 
       toast.success(`Response from ${response.agentUsed}`);
@@ -78,6 +85,10 @@ export const useAIChat = (conversationId?: string) => {
   // Create conversation mutation
   const createConversationMutation = useMutation({
     mutationFn: (title?: string) => aiService.createConversation(title),
+    onSuccess: async (conversation) => {
+      // Trigger webhook for chat started
+      await WebhookIntegration.triggerChatStarted(conversation.id);
+    },
     onError: (error: any) => {
       console.error('Error creating conversation:', error);
       toast.error(error.message || 'Failed to create conversation');
