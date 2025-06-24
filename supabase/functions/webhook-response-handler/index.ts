@@ -1,4 +1,5 @@
 
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -34,6 +35,23 @@ serve(async (req) => {
 
     console.log('Webhook response received:', { conversation_id, content, agent_id, sessionId });
 
+    // Parse the content if it's a JSON string with the specific format
+    let parsedContent = content;
+    try {
+      // Check if content is a string that looks like JSON
+      if (typeof content === 'string' && content.startsWith('[{')) {
+        const parsed = JSON.parse(content);
+        // Extract output from the first array element if it exists
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].output) {
+          parsedContent = parsed[0].output;
+          console.log('Extracted content from output field:', parsedContent);
+        }
+      }
+    } catch (parseError) {
+      console.log('Content parsing failed, using original content:', parseError);
+      // If parsing fails, use the original content
+    }
+
     // Save the AI response to the database if we have a conversation
     if (conversation_id) {
       const { error: saveError } = await supabase
@@ -41,7 +59,7 @@ serve(async (req) => {
         .insert([
           {
             conversation_id,
-            content,
+            content: parsedContent,
             is_user: false,
           }
         ]);
@@ -58,14 +76,14 @@ serve(async (req) => {
       event: 'ai_response',
       payload: {
         conversation_id,
-        content,
+        content: parsedContent,
         agent_id,
         sessionId,
         created_at: new Date().toISOString()
       }
     });
 
-    console.log('AI response broadcasted via realtime');
+    console.log('AI response broadcasted via realtime with parsed content');
 
     return new Response(
       JSON.stringify({ message: 'Response processed successfully' }),
@@ -80,3 +98,4 @@ serve(async (req) => {
     );
   }
 });
+
