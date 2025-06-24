@@ -43,6 +43,20 @@ export class WebhookIntegration {
     }
   }
 
+  static async triggerAgentDeployed(agentId: string, deploymentUrl: string, deploymentStatus: string, deploymentConfig: any) {
+    try {
+      await webhookService.triggerWebhook(WEBHOOK_EVENTS.AGENT_DEPLOYED, {
+        agent_id: agentId,
+        deployment_url: deploymentUrl,
+        deployment_status: deploymentStatus,
+        deployment_config: deploymentConfig,
+        deployed_at: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Failed to trigger agent.deployed webhook:', error);
+    }
+  }
+
   static async triggerChatStarted(conversationId: string, agentId?: string) {
     try {
       await webhookService.triggerWebhook(WEBHOOK_EVENTS.CHAT_STARTED, {
@@ -69,6 +83,21 @@ export class WebhookIntegration {
     }
   }
 
+  static async triggerChatCompleted(conversationId: string, agentId: string, durationSeconds: number, messageCount: number, completionReason: string) {
+    try {
+      await webhookService.triggerWebhook(WEBHOOK_EVENTS.CHAT_COMPLETED, {
+        conversation_id: conversationId,
+        agent_id: agentId,
+        duration_seconds: durationSeconds,
+        message_count: messageCount,
+        completion_reason: completionReason,
+        completed_at: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Failed to trigger chat.completed webhook:', error);
+    }
+  }
+
   static async triggerFileUploaded(fileData: any) {
     try {
       await webhookService.triggerWebhook(WEBHOOK_EVENTS.FILE_UPLOADED, {
@@ -85,15 +114,60 @@ export class WebhookIntegration {
     }
   }
 
-  static async triggerKnowledgeBaseUpdated(agentId: string, chunkCount: number) {
+  static async triggerFileProcessed(fileId: string, processingStatus: string, chunkCount: number, processingDuration: number) {
+    try {
+      await webhookService.triggerWebhook(WEBHOOK_EVENTS.FILE_PROCESSED, {
+        file_id: fileId,
+        processing_status: processingStatus,
+        chunk_count: chunkCount,
+        processing_duration: processingDuration,
+        processed_at: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Failed to trigger file.processed webhook:', error);
+    }
+  }
+
+  static async triggerKnowledgeBaseUpdated(agentId: string, chunkCount: number, fileCount?: number, changeType?: string) {
     try {
       await webhookService.triggerWebhook(WEBHOOK_EVENTS.KNOWLEDGE_BASE_UPDATED, {
         agent_id: agentId,
         chunk_count: chunkCount,
+        file_count: fileCount || 0,
+        change_type: changeType || 'content_updated',
         updated_at: new Date().toISOString()
       });
     } catch (error) {
       console.error('Failed to trigger knowledge_base.updated webhook:', error);
+    }
+  }
+
+  static async triggerUserRegistered(userId: string, email: string, registrationMethod: string) {
+    try {
+      await webhookService.triggerWebhook(WEBHOOK_EVENTS.USER_REGISTERED, {
+        user_id: userId,
+        email: email,
+        registration_method: registrationMethod,
+        registered_at: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Failed to trigger user.registered webhook:', error);
+    }
+  }
+
+  static async triggerSystemError(errorType: string, errorMessage: string, affectedComponent: string, userId?: string, agentId?: string, stackTrace?: string) {
+    try {
+      await webhookService.triggerWebhook(WEBHOOK_EVENTS.SYSTEM_ERROR, {
+        error_type: errorType,
+        error_message: errorMessage,
+        affected_component: affectedComponent,
+        user_id: userId,
+        agent_id: agentId,
+        stack_trace: stackTrace,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Failed to trigger system.error webhook:', error);
     }
   }
 }

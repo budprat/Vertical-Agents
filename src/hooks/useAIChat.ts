@@ -3,10 +3,12 @@ import { useState, useEffect } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { aiService, ChatMessage, ChatRequest } from '@/services/aiService';
 import { WebhookIntegration } from '@/services/webhookIntegration';
+import { useConversationTracking } from './useConversationTracking';
 import { toast } from 'sonner';
 
 export const useAIChat = (conversationId?: string) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const { incrementMessageCount, completeConversation } = useConversationTracking(conversationId);
 
   // Load conversation history
   const { data: conversationHistory, isLoading: isLoadingHistory } = useQuery({
@@ -34,6 +36,7 @@ export const useAIChat = (conversationId?: string) => {
       };
       
       setMessages(prev => [...prev, userMessage]);
+      incrementMessageCount();
 
       // Save user message if we have a conversation
       if (conversationId) {
@@ -62,6 +65,7 @@ export const useAIChat = (conversationId?: string) => {
       };
       
       setMessages(prev => [...prev, aiMessage]);
+      incrementMessageCount();
 
       // Save AI message if we have a conversation
       if (conversationId) {
@@ -76,6 +80,15 @@ export const useAIChat = (conversationId?: string) => {
     onError: (error: any) => {
       console.error('Error sending message:', error);
       toast.error(error.message || 'Failed to send message');
+      
+      // Trigger system error webhook
+      WebhookIntegration.triggerSystemError(
+        'chat_error',
+        error.message || 'Failed to send message',
+        'chat_interface',
+        undefined, // userId would come from auth context
+        undefined  // agentId
+      );
       
       // Remove the last user message on error
       setMessages(prev => prev.slice(0, -1));
@@ -102,6 +115,7 @@ export const useAIChat = (conversationId?: string) => {
     isSending: sendMessageMutation.isPending,
     createConversation: createConversationMutation.mutate,
     isCreatingConversation: createConversationMutation.isPending,
-    isLoadingHistory
+    isLoadingHistory,
+    completeConversation
   };
 };
