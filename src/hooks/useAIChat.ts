@@ -28,10 +28,10 @@ export const useAIChat = (conversationId?: string) => {
     }
   }, [conversationHistory]);
 
-  // Send message mutation
+  // Send message mutation - Only trigger webhook, no direct AI response
   const sendMessageMutation = useMutation({
     mutationFn: async ({ message, agentId }: { message: string; agentId?: string }) => {
-      console.log('Starting message send process:', { message, agentId, sessionId, conversationId });
+      console.log('Starting message send process (webhook only):', { message, agentId, sessionId, conversationId });
       
       // Add user message to local state immediately
       const userMessage: ChatMessage = {
@@ -50,7 +50,7 @@ export const useAIChat = (conversationId?: string) => {
         await aiService.saveMessage(conversationId, message, true);
       }
 
-      // Trigger webhook for user message with sessionId and agentId
+      // Only trigger webhook for user message - no AI service call
       console.log('Triggering user message webhook with data:', {
         ...userMessage,
         conversation_id: conversationId,
@@ -65,74 +65,29 @@ export const useAIChat = (conversationId?: string) => {
           sessionId: sessionId,
           agent_id: agentId
         });
-        console.log('User message webhook triggered successfully');
+        console.log('User message webhook triggered successfully - waiting for webhook response');
+        toast.success('Message sent via webhook');
       } catch (webhookError) {
         console.error('Failed to trigger user message webhook:', webhookError);
+        throw new Error('Failed to send message via webhook');
       }
 
-      // Send to AI
-      console.log('Sending message to AI service');
-      const response = await aiService.sendMessage({
-        message,
-        agentId,
-        conversationHistory: messages
-      });
-
-      console.log('AI response received:', response);
-      return { response, agentId };
+      // Return without AI response - webhook should handle the response
+      return { agentId };
     },
     onSuccess: async (data) => {
-      const { response, agentId } = data;
-      console.log('Processing AI response:', response);
-      
-      // Add AI response to local state
-      const aiMessage: ChatMessage = {
-        id: Date.now().toString() + '_ai',
-        content: response.response,
-        is_user: false,
-        created_at: new Date().toISOString()
-      };
-      
-      setMessages(prev => [...prev, aiMessage]);
-      incrementMessageCount();
-
-      // Save AI message if we have a conversation
-      if (conversationId) {
-        console.log('Saving AI message to database');
-        await aiService.saveMessage(conversationId, response.response, false);
-      }
-
-      // Trigger webhook for AI response with sessionId and agentId
-      console.log('Triggering AI message webhook with data:', {
-        ...aiMessage,
-        conversation_id: conversationId,
-        sessionId: sessionId,
-        agent_id: agentId
-      });
-      
-      try {
-        await WebhookIntegration.triggerChatMessage({
-          ...aiMessage,
-          conversation_id: conversationId,
-          sessionId: sessionId,
-          agent_id: agentId
-        });
-        console.log('AI message webhook triggered successfully');
-      } catch (webhookError) {
-        console.error('Failed to trigger AI message webhook:', webhookError);
-      }
-
-      toast.success(`Response from ${response.agentUsed}`);
+      console.log('Message sent via webhook successfully');
+      // No AI response processing here - webhook will handle responses
     },
     onError: (error: any) => {
-      console.error('Error sending message:', error);
-      toast.error(error.message || 'Failed to send message');
+      console.error('Error sending message via webhook:', error);
+      toast.error(error.message || 'Failed to send message via webhook');
       
       // Trigger system error webhook
       console.log('Triggering system error webhook');
       WebhookIntegration.triggerSystemError(
         'chat_error',
-        error.message || 'Failed to send message',
+        error.message || 'Failed to send message via webhook',
         'chat_interface',
         undefined, // userId would come from auth context
         undefined  // agentId
@@ -142,6 +97,27 @@ export const useAIChat = (conversationId?: string) => {
       setMessages(prev => prev.slice(0, -1));
     }
   });
+
+  // Function to add AI response (to be called externally when webhook response is received)
+  const addAIResponse = (content: string, agentId?: string) => {
+    const aiMessage: ChatMessage = {
+      id: Date.now().toString() + '_ai',
+      content: content,
+      is_user: false,
+      created_at: new Date().toISOString()
+    };
+    
+    setMessages(prev => [...prev, aiMessage]);
+    incrementMessageCount();
+
+    // Save AI message if we have a conversation
+    if (conversationId) {
+      console.log('Saving AI message to database');
+      aiService.saveMessage(conversationId, content, false);
+    }
+
+    console.log('AI response added from webhook:', content);
+  };
 
   // Create conversation mutation
   const createConversationMutation = useMutation({
@@ -166,6 +142,7 @@ export const useAIChat = (conversationId?: string) => {
     messages,
     setMessages,
     sendMessage: sendMessageMutation.mutate,
+    addAIResponse, // New function to add AI responses from webhook
     isSending: sendMessageMutation.isPending,
     createConversation: createConversationMutation.mutate,
     isCreatingConversation: createConversationMutation.isPending,
