@@ -40,14 +40,13 @@ export const useAIChat = (conversationId?: string) => {
       incrementMessageCount();
 
       // Save user message if we have a conversation
-      let savedUserMessage = userMessage;
       if (conversationId) {
-        savedUserMessage = await aiService.saveMessage(conversationId, message, true);
+        await aiService.saveMessage(conversationId, message, true);
       }
 
       // Trigger webhook for user message with sessionId
       await WebhookIntegration.triggerChatMessage({
-        ...savedUserMessage,
+        ...userMessage,
         conversation_id: conversationId,
         sessionId: sessionId
       });
@@ -74,14 +73,13 @@ export const useAIChat = (conversationId?: string) => {
       incrementMessageCount();
 
       // Save AI message if we have a conversation
-      let savedAiMessage = aiMessage;
       if (conversationId) {
-        savedAiMessage = await aiService.saveMessage(conversationId, response.response, false);
+        await aiService.saveMessage(conversationId, response.response, false);
       }
 
       // Trigger webhook for AI response with sessionId
       await WebhookIntegration.triggerChatMessage({
-        ...savedAiMessage,
+        ...aiMessage,
         conversation_id: conversationId,
         sessionId: sessionId
       });
