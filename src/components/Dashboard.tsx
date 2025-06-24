@@ -13,14 +13,21 @@ import {
   TrendingUp,
   Globe,
   Webhook,
-  Plus
+  Plus,
+  Play,
+  Eye
 } from 'lucide-react';
 import { useAgents } from '@/hooks/useAgents';
 import { useWebhooks } from '@/hooks/useWebhooks';
 import { WebhookManager } from './WebhookManager';
+import AgentList from './AgentList';
+import ChatInterface from './ChatInterface';
+import { Agent } from '@/services/agentService';
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
+  const [showChat, setShowChat] = useState(false);
   const { data: agents } = useAgents();
   const { data: webhooks } = useWebhooks();
 
@@ -51,15 +58,62 @@ const Dashboard = () => {
     }
   ];
 
+  const handleViewAgent = (agent: Agent) => {
+    setSelectedAgent(agent);
+    setShowChat(true);
+  };
+
+  const handleStartChat = () => {
+    setSelectedAgent(null);
+    setShowChat(true);
+  };
+
   if (activeTab === 'webhooks') {
     return <WebhookManager />;
   }
 
+  if (activeTab === 'agents') {
+    return <AgentList onViewAgent={handleViewAgent} />;
+  }
+
+  if (showChat) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">
+              {selectedAgent ? `Chat with ${selectedAgent.name}` : 'AI Chat'}
+            </h1>
+            <p className="text-gray-600">
+              {selectedAgent ? selectedAgent.description : 'Start a conversation with the AI assistant'}
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => setShowChat(false)}>
+            Back to Dashboard
+          </Button>
+        </div>
+        <ChatInterface defaultAgentId={selectedAgent?.id} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-gray-600">Monitor your AI agents and system performance</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Dashboard</h1>
+          <p className="text-gray-600">Monitor your AI agents and system performance</p>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={handleStartChat}>
+            <MessageSquare className="w-4 h-4 mr-2" />
+            Start Chat
+          </Button>
+          <Button onClick={() => setActiveTab('agents')}>
+            <Plus className="w-4 h-4 mr-2" />
+            Create Agent
+          </Button>
+        </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -75,7 +129,7 @@ const Dashboard = () => {
           {/* Stats Grid */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {stats.map((stat) => (
-              <Card key={stat.title}>
+              <Card key={stat.title} className="hover:shadow-lg transition-shadow cursor-pointer">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">
                     {stat.title}
@@ -92,33 +146,96 @@ const Dashboard = () => {
             ))}
           </div>
 
+          {/* Quick Actions */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+              <CardDescription>Get started with common tasks</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex-col gap-2"
+                  onClick={() => setActiveTab('agents')}
+                >
+                  <Bot className="w-6 h-6" />
+                  Create New Agent
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex-col gap-2"
+                  onClick={handleStartChat}
+                >
+                  <MessageSquare className="w-6 h-6" />
+                  Start AI Chat
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex-col gap-2"
+                  onClick={() => setActiveTab('webhooks')}
+                >
+                  <Webhook className="w-6 h-6" />
+                  Configure Webhooks
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Recent Activity */}
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Recent Agents</CardTitle>
-                <CardDescription>
-                  Your latest AI agents
-                </CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Recent Agents</CardTitle>
+                    <CardDescription>Your latest AI agents</CardDescription>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => setActiveTab('agents')}
+                  >
+                    View All
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {agents?.slice(0, 3).map((agent) => (
-                    <div key={agent.id} className="flex items-center justify-between">
+                    <div key={agent.id} className="flex items-center justify-between p-3 rounded-lg border">
                       <div className="flex items-center gap-3">
                         <Bot className="h-8 w-8 p-2 bg-blue-100 rounded-lg text-blue-600" />
                         <div>
                           <p className="font-medium">{agent.name}</p>
-                          <p className="text-sm text-gray-500">{agent.description}</p>
+                          <p className="text-sm text-gray-500 truncate max-w-48">
+                            {agent.description || 'No description'}
+                          </p>
                         </div>
                       </div>
-                      <Badge variant={agent.is_active ? 'default' : 'secondary'}>
-                        {agent.is_active ? 'Active' : 'Inactive'}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={agent.is_active ? 'default' : 'secondary'}>
+                          {agent.is_active ? 'Active' : 'Inactive'}
+                        </Badge>
+                        <Button 
+                          size="sm" 
+                          variant="ghost"
+                          onClick={() => handleViewAgent(agent)}
+                        >
+                          <Play className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                   {(!agents || agents.length === 0) && (
-                    <p className="text-gray-500 text-center py-4">No agents created yet</p>
+                    <div className="text-center py-8">
+                      <Bot className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <p className="text-gray-500 mb-4">No agents created yet</p>
+                      <Button onClick={() => setActiveTab('agents')}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Create Your First Agent
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardContent>
@@ -126,15 +243,24 @@ const Dashboard = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>Active Webhooks</CardTitle>
-                <CardDescription>
-                  Your configured integrations
-                </CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Active Webhooks</CardTitle>
+                    <CardDescription>Your configured integrations</CardDescription>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => setActiveTab('webhooks')}
+                  >
+                    View All
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {webhooks?.filter(w => w.is_active).slice(0, 3).map((webhook) => (
-                    <div key={webhook.id} className="flex items-center justify-between">
+                    <div key={webhook.id} className="flex items-center justify-between p-3 rounded-lg border">
                       <div className="flex items-center gap-3">
                         <Webhook className="h-8 w-8 p-2 bg-green-100 rounded-lg text-green-600" />
                         <div>
@@ -146,11 +272,10 @@ const Dashboard = () => {
                     </div>
                   ))}
                   {(!webhooks || webhooks.filter(w => w.is_active).length === 0) && (
-                    <div className="text-center py-4">
-                      <p className="text-gray-500 mb-2">No active webhooks</p>
+                    <div className="text-center py-8">
+                      <Webhook className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <p className="text-gray-500 mb-4">No active webhooks</p>
                       <Button 
-                        variant="outline" 
-                        size="sm" 
                         onClick={() => setActiveTab('webhooks')}
                       >
                         <Plus className="w-4 h-4 mr-1" />
@@ -161,14 +286,6 @@ const Dashboard = () => {
                 </div>
               </CardContent>
             </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="agents">
-          <div className="text-center py-12">
-            <Bot className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-            <h3 className="text-lg font-medium mb-2">Agent Management</h3>
-            <p className="text-gray-600">This section would show detailed agent management</p>
           </div>
         </TabsContent>
 
