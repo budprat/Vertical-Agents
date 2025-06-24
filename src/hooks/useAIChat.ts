@@ -29,24 +29,25 @@ export const useAIChat = (conversationId?: string) => {
     }
   }, [conversationHistory]);
 
-  // Listen for webhook responses via Supabase realtime
+  // Listen for N8N AI responses via Supabase realtime
   useEffect(() => {
-    console.log('Setting up realtime subscription for webhook responses');
+    console.log('Setting up realtime subscription for N8N AI responses');
     const channel = supabase.channel('webhook-responses');
     
     channel
       .on('broadcast', { event: 'ai_response' }, (payload) => {
-        console.log('Received webhook response via realtime:', payload);
+        console.log('Received N8N AI response via realtime:', payload);
         console.log('Current sessionId:', sessionId, 'Payload sessionId:', payload.payload?.sessionId);
         console.log('Current conversationId:', conversationId, 'Payload conversationId:', payload.payload?.conversation_id);
         
         // Check if this response is for our session or conversation
         const isForThisSession = sessionId && payload.payload?.sessionId === sessionId;
         const isForThisConversation = conversationId && payload.payload?.conversation_id === conversationId;
+        const isFromN8N = payload.payload?.source === 'n8n_ai_agent';
         
-        console.log('Session match:', isForThisSession, 'Conversation match:', isForThisConversation);
+        console.log('Session match:', isForThisSession, 'Conversation match:', isForThisConversation, 'From N8N:', isFromN8N);
         
-        if (isForThisSession || isForThisConversation) {
+        if ((isForThisSession || isForThisConversation) && payload.payload?.content) {
           const aiMessage: ChatMessage = {
             id: Date.now().toString() + '_ai',
             content: payload.payload.content,
@@ -54,33 +55,35 @@ export const useAIChat = (conversationId?: string) => {
             created_at: payload.payload.created_at || new Date().toISOString()
           };
           
-          console.log('Adding AI message to chat:', aiMessage);
+          console.log('Adding N8N AI message to chat:', aiMessage);
           setMessages(prev => {
             console.log('Previous messages count:', prev.length);
             const newMessages = [...prev, aiMessage];
             console.log('New messages count:', newMessages.length);
             return newMessages;
           });
+          
           incrementMessageCount();
-          console.log('AI response added from webhook via realtime:', payload.payload.content);
+          console.log('N8N AI response added to chat:', payload.payload.content);
+          toast.success('AI response received from N8N');
         } else {
-          console.log('Response not for this session/conversation, ignoring');
+          console.log('N8N response not for this session/conversation, ignoring');
         }
       })
       .subscribe((status) => {
-        console.log('Realtime subscription status:', status);
+        console.log('N8N realtime subscription status:', status);
       });
 
     return () => {
-      console.log('Cleaning up realtime subscription');
+      console.log('Cleaning up N8N realtime subscription');
       supabase.removeChannel(channel);
     };
   }, [sessionId, conversationId, incrementMessageCount]);
 
-  // Send message mutation - Only trigger webhook, no direct AI response
+  // Send message to N8N via webhook
   const sendMessageMutation = useMutation({
     mutationFn: async ({ message, agentId }: { message: string; agentId?: string }) => {
-      console.log('Starting message send process (webhook only):', { message, agentId, sessionId, conversationId });
+      console.log('Sending message to N8N:', { message, agentId, sessionId, conversationId });
       
       // Add user message to local state immediately
       const userMessage: ChatMessage = {
@@ -99,8 +102,8 @@ export const useAIChat = (conversationId?: string) => {
         await aiService.saveMessage(conversationId, message, true);
       }
 
-      // Only trigger webhook for user message - no AI service call
-      console.log('Triggering user message webhook with data:', {
+      // Send message to N8N webhook
+      console.log('Triggering N8N webhook with user message:', {
         ...userMessage,
         conversation_id: conversationId,
         sessionId: sessionId,
@@ -114,32 +117,30 @@ export const useAIChat = (conversationId?: string) => {
           sessionId: sessionId,
           agent_id: agentId
         });
-        console.log('User message webhook triggered successfully - waiting for webhook response');
-        toast.success('Message sent via webhook');
+        console.log('Message sent to N8N webhook successfully - waiting for AI response');
+        toast.success('Message sent to N8N AI agent');
       } catch (webhookError) {
-        console.error('Failed to trigger user message webhook:', webhookError);
-        throw new Error('Failed to send message via webhook');
+        console.error('Failed to send message to N8N webhook:', webhookError);
+        throw new Error('Failed to send message to N8N AI agent');
       }
 
-      // Return without AI response - webhook should handle the response
       return { agentId };
     },
     onSuccess: async (data) => {
-      console.log('Message sent via webhook successfully');
-      // No AI response processing here - webhook will handle responses via realtime
+      console.log('Message sent to N8N successfully, waiting for AI response...');
     },
     onError: (error: any) => {
-      console.error('Error sending message via webhook:', error);
-      toast.error(error.message || 'Failed to send message via webhook');
+      console.error('Error sending message to N8N:', error);
+      toast.error(error.message || 'Failed to send message to N8N AI agent');
       
       // Trigger system error webhook
       console.log('Triggering system error webhook');
       WebhookIntegration.triggerSystemError(
-        'chat_error',
-        error.message || 'Failed to send message via webhook',
+        'n8n_chat_error',
+        error.message || 'Failed to send message to N8N AI agent',
         'chat_interface',
-        undefined, // userId would come from auth context
-        undefined  // agentId
+        undefined, 
+        undefined  
       );
       
       // Remove the last user message on error
@@ -147,7 +148,7 @@ export const useAIChat = (conversationId?: string) => {
     }
   });
 
-  // Function to add AI response (kept for backward compatibility but now handled via realtime)
+  // Function to add AI response manually (for testing or fallback)
   const addAIResponse = (content: string, agentId?: string) => {
     const aiMessage: ChatMessage = {
       id: Date.now().toString() + '_ai',
@@ -172,13 +173,12 @@ export const useAIChat = (conversationId?: string) => {
   const createConversationMutation = useMutation({
     mutationFn: (title?: string) => aiService.createConversation(title),
     onSuccess: async (conversationId: string) => {
-      console.log('Conversation created, triggering chat started webhook:', conversationId);
-      // Trigger webhook for chat started with sessionId
+      console.log('Conversation created, triggering N8N chat started webhook:', conversationId);
       try {
         await WebhookIntegration.triggerChatStarted(conversationId, undefined, sessionId);
-        console.log('Chat started webhook triggered successfully');
+        console.log('N8N chat started webhook triggered successfully');
       } catch (webhookError) {
-        console.error('Failed to trigger chat started webhook:', webhookError);
+        console.error('Failed to trigger N8N chat started webhook:', webhookError);
       }
     },
     onError: (error: any) => {
@@ -191,7 +191,7 @@ export const useAIChat = (conversationId?: string) => {
     messages,
     setMessages,
     sendMessage: sendMessageMutation.mutate,
-    addAIResponse, // Keep for backward compatibility
+    addAIResponse,
     isSending: sendMessageMutation.isPending,
     createConversation: createConversationMutation.mutate,
     isCreatingConversation: createConversationMutation.isPending,

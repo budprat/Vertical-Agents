@@ -1,5 +1,4 @@
 
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -33,69 +32,106 @@ serve(async (req) => {
       );
     }
 
-    console.log('Webhook response received:', { conversation_id, content, agent_id, sessionId });
+    console.log('N8N webhook response received:', { conversation_id, content, agent_id, sessionId });
 
-    // Parse the content if it's a JSON string with the specific format
-    let parsedContent = content;
+    // Process the N8N AI agent response
+    let aiResponseContent = content;
+    
+    // Handle different N8N response formats
     try {
-      // Check if content is a string that looks like JSON
-      if (typeof content === 'string' && content.startsWith('[{')) {
-        const parsed = JSON.parse(content);
-        // Extract output from the first array element if it exists
-        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].output) {
-          parsedContent = parsed[0].output;
-          console.log('Extracted content from output field:', parsedContent);
+      if (typeof content === 'string') {
+        // Try to parse if it's JSON string
+        if (content.startsWith('[{') || content.startsWith('{')) {
+          const parsed = JSON.parse(content);
+          
+          // Handle array format from N8N
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            // Look for common N8N output fields
+            const firstItem = parsed[0];
+            aiResponseContent = firstItem.output || 
+                             firstItem.response || 
+                             firstItem.message || 
+                             firstItem.text || 
+                             JSON.stringify(firstItem);
+          } 
+          // Handle object format
+          else if (typeof parsed === 'object') {
+            aiResponseContent = parsed.output || 
+                              parsed.response || 
+                              parsed.message || 
+                              parsed.text || 
+                              JSON.stringify(parsed);
+          }
         }
+      } else if (typeof content === 'object') {
+        // Direct object from N8N
+        aiResponseContent = content.output || 
+                          content.response || 
+                          content.message || 
+                          content.text || 
+                          JSON.stringify(content);
       }
+      
+      console.log('Processed N8N AI response:', aiResponseContent);
     } catch (parseError) {
-      console.log('Content parsing failed, using original content:', parseError);
-      // If parsing fails, use the original content
+      console.log('Using original content as N8N response:', parseError);
+      // Use original content if parsing fails
     }
 
-    // Save the AI response to the database if we have a conversation
+    // Save the AI response to the database
     if (conversation_id) {
       const { error: saveError } = await supabase
         .from('messages')
         .insert([
           {
             conversation_id,
-            content: parsedContent,
+            content: aiResponseContent,
             is_user: false,
           }
         ]);
 
       if (saveError) {
-        console.error('Error saving AI message:', saveError);
+        console.error('Error saving N8N AI message:', saveError);
+      } else {
+        console.log('N8N AI message saved to database');
       }
     }
 
-    // Broadcast the response via Supabase realtime
+    // Broadcast the AI response via Supabase realtime
     const channel = supabase.channel('webhook-responses');
+    
+    const payload = {
+      conversation_id,
+      content: aiResponseContent,
+      agent_id,
+      sessionId,
+      created_at: new Date().toISOString(),
+      source: 'n8n_ai_agent'
+    };
+    
+    console.log('Broadcasting N8N AI response via realtime:', payload);
+    
     await channel.send({
       type: 'broadcast',
       event: 'ai_response',
-      payload: {
-        conversation_id,
-        content: parsedContent,
-        agent_id,
-        sessionId,
-        created_at: new Date().toISOString()
-      }
+      payload: payload
     });
 
-    console.log('AI response broadcasted via realtime with parsed content');
+    console.log('N8N AI response broadcasted successfully');
 
     return new Response(
-      JSON.stringify({ message: 'Response processed successfully' }),
+      JSON.stringify({ 
+        message: 'N8N AI response processed successfully',
+        processed_content: aiResponseContent
+      }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
   } catch (error) {
-    console.error('Error in webhook response handler:', error);
+    console.error('Error in N8N webhook response handler:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 });
-
