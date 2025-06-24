@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,16 +21,19 @@ import { useWebhooks } from '@/hooks/useWebhooks';
 import { WebhookManager } from './WebhookManager';
 import AgentList from './AgentList';
 import ChatInterface from './ChatInterface';
+import ChatHistory from './ChatHistory';
+import ConversationHistory from './ConversationHistory';
 import { Agent } from '@/services/agentService';
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [showChat, setShowChat] = useState(false);
+  const [showChatHistory, setShowChatHistory] = useState(false);
   const { data: agents } = useAgents();
   const { data: webhooks } = useWebhooks();
 
-  // Add console logging to identify the issue
   useEffect(() => {
     console.log('Dashboard rendered, activeTab:', activeTab);
     console.log('Agents data:', agents);
@@ -79,6 +81,10 @@ const Dashboard = () => {
     setShowChat(true);
   };
 
+  const handleViewChatHistory = () => {
+    setShowChatHistory(true);
+  };
+
   if (activeTab === 'webhooks') {
     console.log('Rendering WebhookManager');
     return <WebhookManager />;
@@ -89,8 +95,11 @@ const Dashboard = () => {
     return <AgentList onViewAgent={handleViewAgent} />;
   }
 
+  if (showChatHistory) {
+    return <ChatHistory onBack={() => setShowChatHistory(false)} />;
+  }
+
   if (showChat) {
-    console.log('Rendering ChatInterface with agent:', selectedAgent);
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -106,7 +115,7 @@ const Dashboard = () => {
             Back to Dashboard
           </Button>
         </div>
-        <ChatInterface defaultAgentId={selectedAgent?.id} />
+        <ChatInterface defaultAgentId={selectedAgent?.id} conversationId={selectedConversationId || undefined} />
       </div>
     );
   }
@@ -123,6 +132,10 @@ const Dashboard = () => {
           <Button onClick={handleStartChat}>
             <MessageSquare className="w-4 h-4 mr-2" />
             Start Chat
+          </Button>
+          <Button variant="outline" onClick={handleViewChatHistory}>
+            <MessageSquare className="w-4 h-4 mr-2" />
+            Chat History
           </Button>
           <Button onClick={() => setActiveTab('agents')}>
             <Plus className="w-4 h-4 mr-2" />
@@ -168,7 +181,7 @@ const Dashboard = () => {
               <CardDescription>Get started with common tasks</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Button 
                   variant="outline" 
                   className="h-20 flex-col gap-2"
@@ -184,6 +197,14 @@ const Dashboard = () => {
                 >
                   <MessageSquare className="w-6 h-6" />
                   Start AI Chat
+                </Button>
+                <Button 
+                  variant="outline" 
+                  className="h-20 flex-col gap-2"
+                  onClick={handleViewChatHistory}
+                >
+                  <MessageSquare className="w-6 h-6" />
+                  View Chat History
                 </Button>
                 <Button 
                   variant="outline" 
@@ -260,45 +281,23 @@ const Dashboard = () => {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle>Active Webhooks</CardTitle>
-                    <CardDescription>Your configured integrations</CardDescription>
+                    <CardTitle>Recent Conversations</CardTitle>
+                    <CardDescription>Your latest chat sessions</CardDescription>
                   </div>
                   <Button 
                     variant="ghost" 
                     size="sm"
-                    onClick={() => setActiveTab('webhooks')}
+                    onClick={handleViewChatHistory}
                   >
                     View All
                   </Button>
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  {webhooks?.filter(w => w.is_active).slice(0, 3).map((webhook) => (
-                    <div key={webhook.id} className="flex items-center justify-between p-3 rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        <Webhook className="h-8 w-8 p-2 bg-green-100 rounded-lg text-green-600" />
-                        <div>
-                          <p className="font-medium">{webhook.name}</p>
-                          <p className="text-sm text-gray-500">{webhook.events.length} events</p>
-                        </div>
-                      </div>
-                      <Badge variant="default">Active</Badge>
-                    </div>
-                  ))}
-                  {(!webhooks || webhooks.filter(w => w.is_active).length === 0) && (
-                    <div className="text-center py-8">
-                      <Webhook className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-                      <p className="text-gray-500 mb-4">No active webhooks</p>
-                      <Button 
-                        onClick={() => setActiveTab('webhooks')}
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Configure Webhooks
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                <ConversationHistory onSelectConversation={(id) => {
+                  setSelectedConversationId(id);
+                  setShowChat(true);
+                }} />
               </CardContent>
             </Card>
           </div>
