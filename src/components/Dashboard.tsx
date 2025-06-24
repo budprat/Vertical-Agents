@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,9 @@ const Dashboard = () => {
     console.log('Dashboard rendered, activeTab:', activeTab);
     console.log('Agents data:', agents);
     console.log('Webhooks data:', webhooks);
-  }, [activeTab, agents, webhooks]);
+    console.log('Selected agent:', selectedAgent);
+    console.log('Show chat:', showChat);
+  }, [activeTab, agents, webhooks, selectedAgent, showChat]);
 
   const stats = [
     {
@@ -65,11 +68,13 @@ const Dashboard = () => {
   ];
 
   const handleViewAgent = (agent: Agent) => {
+    console.log('handleViewAgent called with:', agent);
     setSelectedAgent(agent);
     setShowChat(true);
   };
 
   const handleStartChat = () => {
+    console.log('handleStartChat called');
     setSelectedAgent(null);
     setShowChat(true);
   };
