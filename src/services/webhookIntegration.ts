@@ -1,4 +1,3 @@
-
 import { webhookService, WEBHOOK_EVENTS } from './webhookService';
 
 // Webhook integration helper functions
@@ -92,6 +91,7 @@ export class WebhookIntegration {
         content: messageData.content,
         is_user: messageData.is_user,
         sessionId: messageData.sessionId,
+        agent_id: messageData.agent_id,
         created_at: messageData.created_at
       };
       console.log('WebhookIntegration: chat.message payload:', payload);

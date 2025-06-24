@@ -50,18 +50,20 @@ export const useAIChat = (conversationId?: string) => {
         await aiService.saveMessage(conversationId, message, true);
       }
 
-      // Trigger webhook for user message with sessionId
+      // Trigger webhook for user message with sessionId and agentId
       console.log('Triggering user message webhook with data:', {
         ...userMessage,
         conversation_id: conversationId,
-        sessionId: sessionId
+        sessionId: sessionId,
+        agent_id: agentId
       });
       
       try {
         await WebhookIntegration.triggerChatMessage({
           ...userMessage,
           conversation_id: conversationId,
-          sessionId: sessionId
+          sessionId: sessionId,
+          agent_id: agentId
         });
         console.log('User message webhook triggered successfully');
       } catch (webhookError) {
@@ -77,9 +79,10 @@ export const useAIChat = (conversationId?: string) => {
       });
 
       console.log('AI response received:', response);
-      return response;
+      return { response, agentId };
     },
-    onSuccess: async (response) => {
+    onSuccess: async (data) => {
+      const { response, agentId } = data;
       console.log('Processing AI response:', response);
       
       // Add AI response to local state
@@ -99,18 +102,20 @@ export const useAIChat = (conversationId?: string) => {
         await aiService.saveMessage(conversationId, response.response, false);
       }
 
-      // Trigger webhook for AI response with sessionId
+      // Trigger webhook for AI response with sessionId and agentId
       console.log('Triggering AI message webhook with data:', {
         ...aiMessage,
         conversation_id: conversationId,
-        sessionId: sessionId
+        sessionId: sessionId,
+        agent_id: agentId
       });
       
       try {
         await WebhookIntegration.triggerChatMessage({
           ...aiMessage,
           conversation_id: conversationId,
-          sessionId: sessionId
+          sessionId: sessionId,
+          agent_id: agentId
         });
         console.log('AI message webhook triggered successfully');
       } catch (webhookError) {
