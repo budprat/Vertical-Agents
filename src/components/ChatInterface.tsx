@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +38,10 @@ const ChatInterface = ({ conversationId, defaultAgentId }: ChatInterfaceProps) =
     
     // Only pass agentId if it's not the default value
     const agentIdToSend = selectedAgentId === 'default' ? undefined : selectedAgentId;
+    
+    console.log('ChatInterface: Sending message with agentId:', agentIdToSend);
+    console.log('ChatInterface: Selected agent from dropdown:', selectedAgentId);
+    console.log('ChatInterface: Available agents:', agents);
     
     sendMessage({ 
       message: messageToSend, 
