@@ -3,7 +3,7 @@ import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Settings, TestTube, Deploy } from 'lucide-react';
+import { ArrowLeft, Settings, TestTube, Rocket } from 'lucide-react';
 
 const AgentBuilder = () => {
   const navigate = useNavigate();
@@ -53,7 +53,7 @@ const AgentBuilder = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Deploy className="w-5 h-5" />
+                <Rocket className="w-5 h-5" />
                 Deploy
               </CardTitle>
             </CardHeader>
